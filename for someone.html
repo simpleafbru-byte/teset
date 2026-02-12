@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Midnight Garden for You ❤️</title>
+    <style>
+        :root {
+            --accent: #ff4d6d;
+            --lily-light: #ffffff;
+            --lily-pink: #ffe4e8;
+            --lily-deep: #ffb1c1;
+            --book-cover: #7d5fff;
+            --night-bg: #0f0c29;
+            --magic-glow: rgba(125, 95, 255, 0.3);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--night-bg);
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 2500px;
+        }
+
+        /* --- ADVANCED UI: CUSTOM CURSOR GLOW --- */
+        #cursor-glow {
+            position: fixed; top: 0; left: 0;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, var(--magic-glow) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            transition: width 0.3s, height 0.3s;
+        }
+
+        body.bloom-active {
+            background: radial-gradient(circle at center, #302b63 0%, #0f0c29 100%);
+        }
+
+        #stage {
+            width: 400px; height: 500px;
+            position: relative; transform-style: preserve-3d;
+            transition: transform 0.1s ease-out; 
+            z-index: 100;
+        }
+
+        .book {
+            width: 100%; height: 100%;
+            position: relative; transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .page-base {
+            position: absolute; width: 100%; height: 100%;
+            top: 0; right: 0; transform-origin: left;
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            border-radius: 5px 15px 15px 5px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .cover {
+            background: linear-gradient(135deg, #7d5fff 0%, #4834d4 100%);
+            z-index: 30;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; box-shadow: inset -5px 0 10px rgba(0,0,0,0.3), 10px 10px 50px rgba(0,0,0,0.5);
+        }
+
+        .page-1 {
+            background: #0a0a1a;
+            z-index: 20;
+            padding: 30px; box-sizing: border-box;
+            box-shadow: inset 5px 0 15px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; justify-content: center;
+            color: white; overflow: hidden;
+        }
+
+        .floating-title {
+            animation: softFloat 4s ease-in-out infinite;
+            text-shadow: 0 0 15px rgba(162, 155, 254, 0.6);
+        }
+        @keyframes softFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        #constellation-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        .page-final {
+            background: #1a1a2e;
+            z-index: 10;
+            display: flex; justify-content: center; align-items: center;
+            padding: 40px; box-sizing: border-box;
+        }
+
+        .letter-content { color: white; opacity: 0; transition: opacity 1s; text-align: center;}
+        .open-final .letter-content { opacity: 1; }
+
+        .flipped-1 .cover { transform: rotateY(-165deg); z-index: 5; }
+        .flipped-2 .page-1 { transform: rotateY(-160deg); z-index: 6; }
+        .flipped-1 .book { transform: translateX(120px); }
+
+        /* LILIES & POLAROIDS */
+        .lily { position: absolute; width: 130px; height: 130px; pointer-events: none; z-index: 50; filter: drop-shadow(0 0 10px rgba(255,175,189,0.2)); }
+        .polaroid {
+            position: absolute; background: white; padding: 10px 10px 30px 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5); width: 150px; 
+            z-index: 200; cursor: pointer; transition: all 0.4s ease;
+        }
+        .polaroid:hover { transform: scale(1.1) rotate(0deg) !important; z-index: 250; }
+        .polaroid img { width: 100%; height: 130px; object-fit: cover; }
+
+        /* CHARMS (ADVANCED DECOR) */
+        .charm {
+            position: absolute; pointer-events: none; z-index: 2;
+            color: rgba(255, 255, 255, 0.3); font-size: 10px;
+            transition: transform 0.5s ease-out;
+        }
+
+        .floating-heart {
+            position: absolute; color: var(--accent);
+            pointer-events: none; z-index: 150;
+            left: 50%; top: 50%; opacity: 0;
+        }
+
+        @keyframes heartKinetic {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            100% { transform: translate(calc(var(--tx) + var(--driftX)), calc(var(--ty) + var(--driftY))) rotate(var(--tr)) scale(1); opacity: var(--op); }
+        }
+
+        @keyframes settle {
+            0% { transform: translate(0,0) scale(0) rotate(0deg); opacity: 0; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--tr)); opacity: 1; }
+        }
+
+        .ambient-float { animation: floatAround 8s ease-in-out infinite alternate; }
+        @keyframes floatAround { 
+            0% { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)); }
+            100% { transform: translate(calc(var(--tx) + 15px), calc(var(--ty) - 15px)) rotate(calc(var(--tr) + 5deg)); }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="cursor-glow"></div>
+
+    <div id="stage">
+        <div class="book" id="book" onclick="handleFlip()">
+            <div class="page-base cover">
+                <h2 style="font-family:'Dancing Script'; font-size: 3.5rem; margin-bottom: 0;">Our Stars</h2>
+                <div style="width: 50px; height: 2px; background: white; margin: 20px 0;"></div>
+                <p style="font-size: 0.8rem; letter-spacing: 4px; opacity: 0.8;">CLICK TO BEGIN</p>
+            </div>
+
+            <div class="page-base page-1">
+                <canvas id="constellation-canvas"></canvas>
+                <div style="position: relative; z-index: 5;">
+                    <h3 class="floating-title" style="font-family:'Dancing Script'; font-size: 2.2rem; color: #a29bfe; margin-bottom: 10px;">The Map of My Heart</h3>
+                    <p style="font-size: 0.9rem; line-height: 1.6; opacity: 0.9;">
+                        Before you, my world was just scattered stars. But you connected them all into something beautiful.
+                    </p>
+                    <p style="font-size: 0.7rem; letter-spacing: 1px; color: #fd79a8; margin-top: 40px; font-weight: bold;">CONTINUE THE STORY...</p>
+                </div>
+            </div>
+
+            <div class="page-base page-final">
+                <div class="letter-content" id="final-letter">
+                    <h1 style="color:var(--accent); font-size:2.2rem; margin-bottom:15px; font-family:'Dancing Script';">My Valentine ❤️</h1>
+                    <p style="color:#efefef; line-height:1.6; font-size: 1rem;">You are the bloom that turned my night into day. I love you more than all the stars in the sky.</p>
+                    <div style="margin-top:30px; font-family:'Dancing Script'; font-size:2.8rem; color:var(--accent);">Forever, [Name]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const myPhotos = ["URL_1", "URL_2", "URL_3", "URL_4"];
+        let clickCount = 0;
+        const charms = [];
+
+        // --- NEW: CREATE BACKGROUND CHARMS ---
+        function initCharms() {
+            for(let i=0; i<25; i++) {
+                const charm = document.createElement('div');
+                charm.className = 'charm';
+                charm.innerHTML = i % 2 === 0 ? '✦' : '•';
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                charm.style.left = `${x}px`;
+                charm.style.top = `${y}px`;
+                document.body.appendChild(charm);
+                charms.push({ el: charm, x, y, ox: x, oy: y });
+            }
+        }
+        initCharms();
+
+        function handleFlip() {
+            clickCount++;
+            const book = document.getElementById('book');
+            if (clickCount === 1) {
+                book.classList.add('flipped-1');
+                initStars();
+            } else if (clickCount === 2) {
+                book.classList.add('flipped-2');
+                document.getElementById('final-letter').parentElement.classList.add('open-final');
+                igniteBloom();
+            }
+        }
+
+        // --- MOUSE TRACKING (GLOW & CHARM EVASION) ---
+        document.addEventListener('mousemove', (e) => {
+            // Move Cursor Glow
+            const glow = document.getElementById('cursor-glow');
+            glow.style.left = e.clientX + 'px';
+            glow.style.top = e.clientY + 'px';
+
+            // Parallax Book
+            const moveX = (e.clientX - window.innerWidth / 2) / 60;
+            const moveY = (e.clientY - window.innerHeight / 2) / 60;
+            document.getElementById('stage').style.transform = `rotateY(${moveX}deg) rotateX(${-moveY}deg)`;
+
+            // Charm Evasion Logic
+            charms.forEach(c => {
+                const dx = e.clientX - c.ox;
+                const dy = e.clientY - c.oy;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist < 100) {
+                    const angle = Math.atan2(dy, dx);
+                    const force = (100 - dist) / 2;
+                    c.el.style.transform = `translate(${-Math.cos(angle) * force}px, ${-Math.sin(angle) * force}px)`;
+                } else {
+                    c.el.style.transform = `translate(0,0)`;
+                }
+            });
+        });
+
+        // --- ORIGINAL CONSTELLATION ---
+        function initStars() {
+            const canvas = document.getElementById('constellation-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 400; canvas.height = 500;
+            const stars = Array.from({length: 45}, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2 + 0.5,
+                vx: (Math.random() - 0.5) * 0.4,
+                vy: (Math.random() - 0.5) * 0.4,
+                pulse: Math.random() * Math.PI
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                stars.forEach((s, i) => {
+                    s.x += s.vx; s.y += s.vy;
+                    s.pulse += 0.03;
+                    if(s.x < 0 || s.x > canvas.width) s.vx *= -1;
+                    if(s.y < 0 || s.y > canvas.height) s.vy *= -1;
+                    const pSize = s.r + Math.sin(s.pulse) * 0.5;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + Math.sin(s.pulse) * 0.3})`;
+                    ctx.beginPath(); ctx.arc(s.x, s.y, pSize, 0, Math.PI*2); ctx.fill();
+                    for(let j=i+1; j<stars.length; j++) {
+                        const s2 = stars[j];
+                        const dist = Math.hypot(s.x - s2.x, s.y - s2.y);
+                        if(dist < 70) { 
+                            ctx.strokeStyle = `rgba(162, 155, 254, ${1 - dist/70})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s2.x, s2.y); ctx.stroke(); 
+                        }
+                    }
+                });
+                if(clickCount < 3) requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        const lilySVG = `<svg viewBox="0 0 100 100"><defs><linearGradient id="gradOuter" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:var(--lily-light)" /><stop offset="100%" style="stop-color:var(--lily-pink)" /></linearGradient><linearGradient id="gradInner" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:var(--lily-pink)" /><stop offset="100%" style="stop-color:var(--lily-deep)" /></linearGradient></defs><g>${[0, 60, 120, 180, 240, 300].map(angle => `<path d="M50 50 C65 20 85 20 50 5" fill="url(#gradOuter)" stroke="#ffcad4" stroke-width="0.5" transform="rotate(${angle} 50 50)"/>`).join('')}${[30, 90, 150, 210, 270, 330].map(angle => `<path d="M50 50 C60 30 75 30 50 15" fill="url(#gradInner)" opacity="0.8" transform="rotate(${angle} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="6" fill="#ffd700" /><circle cx="50" cy="50" r="3" fill="#ff4d6d" /></g></svg>`;
+
+        function igniteBloom() {
+            document.body.classList.add('bloom-active');
+            document.getElementById('cursor-glow').style.background = 'radial-gradient(circle, rgba(255, 77, 109, 0.2) 0%, transparent 70%)';
+            for (let i = 0; i < 60; i++) createKineticHeart();
+            for (let i = 0; i < 35; i++) setTimeout(() => spawn('lily'), i * 40);
+            myPhotos.forEach((url, index) => {
+                setTimeout(() => spawn('polaroid', url, index), 1200 + (index * 450));
+            });
+        }
+
+        function createKineticHeart() {
+            const h = document.createElement('div');
+            h.className = 'floating-heart';
+            h.innerHTML = '❤️';
+            const tx = (Math.random() - 0.5) * window.innerWidth * 1.5;
+            const ty = (Math.random() - 0.5) * window.innerHeight * 1.5;
+            h.style.setProperty('--tx', `${tx}px`); h.style.setProperty('--ty', `${ty}px`);
+            h.style.setProperty('--driftX', `${(Math.random() - 0.5) * 150}px`);
+            h.style.setProperty('--driftY', `${(Math.random() - 0.5) * 150}px`);
+            h.style.setProperty('--tr', `${Math.random() * 720}deg`);
+            h.style.setProperty('--op', Math.random() * 0.6 + 0.2);
+            h.style.fontSize = (Math.random() * 15 + 10) + 'px';
+            h.style.animation = `heartKinetic ${10 + Math.random() * 15}s forwards cubic-bezier(0.1, 0.2, 0.3, 1)`;
+            document.body.appendChild(h);
+        }
+
+        function spawn(type, url = "", index = 0) {
+            const el = document.createElement('div');
+            el.className = type + ' ambient-float';
+            el.innerHTML = type === 'lily' ? lilySVG : `<img src="${url}">`;
+            let tx, ty, tr;
+            if (type === 'lily') {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 350 + Math.random() * 200;
+                tx = Math.cos(angle) * dist; ty = Math.sin(angle) * dist; tr = Math.random() * 360;
+            } else {
+                const side = (index % 2 === 0) ? -1 : 1;
+                tx = side * (250 + Math.random() * 100); 
+                ty = (Math.random() - 0.5) * 400;
+                tr = (Math.random() - 0.5) * 45;
+            }
+            el.style.setProperty('--tx', `${tx}px`); el.style.setProperty('--ty', `${ty}px`); el.style.setProperty('--tr', `${tr}deg`);
+            el.style.left = (window.innerWidth / 2 - 75) + 'px'; el.style.top = (window.innerHeight / 2 - 75) + 'px';
+            el.style.animation = `settle 2.5s forwards cubic-bezier(0.19, 1, 0.22, 1)`;
+            setTimeout(() => {
+                el.style.animation = `floatAround ${6 + Math.random() * 4}s ease-in-out infinite alternate`;
+            }, 2500);
+            document.body.appendChild(el);
+        }
+    </script>
+</body>
+</html>
